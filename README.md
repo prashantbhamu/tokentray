@@ -5,8 +5,8 @@ A compact Windows tray widget that shows your Codex, Claude Code, and Gemini (An
 - **Tray icon:** dynamic vertical bars — black for Codex, orange for Claude, green for Gemini —
   filling with weekly usage (1, 2, or 3 bars depending on which providers are enabled). Hover for
   the exact percentages.
-- **Popup:** click the icon for session and weekly rings with reset countdowns, in the Windows
-  light or dark theme. F5 or the refresh button updates it; Escape closes it.
+- **Popup:** click the icon for compact session (5h) and weekly (7d) progress bars with reset
+  countdowns, in the Windows light or dark theme. F5 or the refresh button updates it; Escape closes it.
 - Single instance, no taskbar button, optional launch at login.
 
 > **Unofficial.** TokenTray is not affiliated with or endorsed by OpenAI, Anthropic, or Google.
