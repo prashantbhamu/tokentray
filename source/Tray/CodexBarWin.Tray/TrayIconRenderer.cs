@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -9,7 +10,8 @@ internal static class TrayIconRenderer
 {
     internal static readonly Color CodexColor = Color.FromArgb(21, 21, 21);
     internal static readonly Color ClaudeColor = Color.FromArgb(232, 119, 34);
-    // Outline of the Claude bar while its login needs renewal (expired, rejected or signed out): not the live orange.
+    internal static readonly Color GeminiColor = Color.FromArgb(22, 163, 74);
+    // Outline of a bar while its login needs renewal (expired, rejected or signed out).
     internal static readonly Color ExpiredColor = Color.FromArgb(128, 133, 142);
     private static readonly Color Track = Color.FromArgb(211, 215, 221);
     [DllImport("user32.dll", SetLastError = true)]
@@ -23,16 +25,21 @@ internal static class TrayIconRenderer
     }
     internal static Bitmap Render(WeeklyIconState state, int size)
     {
+        IReadOnlyList<TrayBarEntry> bars = state.ActiveBars;
         using var high = new Bitmap(size * 4, size * 4, PixelFormat.Format32bppArgb);
         using (var g = Graphics.FromImage(high))
         {
             g.Clear(Color.Transparent);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.ScaleTransform(size * 4f / 64f, size * 4f / 64f);
-            // Wider bars with an eight-unit transparent gap, independent bottom-up fill.
             float outline = Math.Max(2f, 48f / size);
-            DrawBar(g, 4, state.Codex, CodexColor, outline);
-            DrawBar(g, 36, state.Claude, state.ClaudeNeedsLogin ? ExpiredColor : ClaudeColor, outline);
+            (float[] positions, float width) = BarGeometry(bars.Count);
+            for (int i = 0; i < bars.Count && i < positions.Length; i++)
+            {
+                TrayBarEntry bar = bars[i];
+                Color color = bar.NeedsLogin ? ExpiredColor : ProviderColor(bar.ProviderId);
+                DrawBar(g, positions[i], width, bar.Fraction, color, outline);
+            }
         }
         var bitmap = new Bitmap(size, size, PixelFormat.Format32bppArgb);
         using (var g = Graphics.FromImage(bitmap))
@@ -44,9 +51,22 @@ internal static class TrayIconRenderer
         }
         return bitmap;
     }
-    private static void DrawBar(Graphics g, float x, double? fraction, Color color, float outline)
+    internal static Color ProviderColor(string providerId) => providerId switch
     {
-        const float top = 2, height = 60, width = 24, radius = 3;
+        "codex" => CodexColor,
+        "claude" => ClaudeColor,
+        "gemini" => GeminiColor,
+        _ => ExpiredColor
+    };
+    private static (float[] Positions, float Width) BarGeometry(int count) => count switch
+    {
+        1 => (new[] { 18f }, 28f),
+        2 => (new[] { 4f, 36f }, 24f),
+        _ => (new[] { 2f, 24f, 46f }, 16f)
+    };
+    private static void DrawBar(Graphics g, float x, float width, double? fraction, Color color, float outline)
+    {
+        const float top = 2, height = 60, radius = 3;
         using var path = new GraphicsPath();
         path.AddArc(x, top, radius * 2, radius * 2, 180, 90);
         path.AddArc(x + width - radius * 2, top, radius * 2, radius * 2, 270, 90);

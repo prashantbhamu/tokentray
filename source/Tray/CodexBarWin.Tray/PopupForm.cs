@@ -14,6 +14,7 @@ internal sealed class PopupForm : Form
     private const int W = 284;
     private readonly Action _onRefresh;
     private readonly Action? _onRenewClaude;
+    private readonly Action? _onRenewGemini;
     private readonly Font _title = new("Segoe UI", 20, FontStyle.Bold, GraphicsUnit.Pixel);
     private readonly Font _header = new("Segoe UI", 18, FontStyle.Bold, GraphicsUnit.Pixel);
     private readonly Font _label = new("Segoe UI", 16, FontStyle.Bold, GraphicsUnit.Pixel);
@@ -22,6 +23,7 @@ internal sealed class PopupForm : Form
     private readonly Font _footer = new("Segoe UI", 12.5f, FontStyle.Regular, GraphicsUnit.Pixel);
     private readonly IconButton _refresh;
     private readonly Button _renew;
+    private readonly Button _renewGemini;
     private readonly ToolTip _tips = new();
     private IReadOnlyList<UsageSnapshot> _snapshots = Array.Empty<UsageSnapshot>();
     private bool _refreshing = true;
@@ -35,10 +37,11 @@ internal sealed class PopupForm : Form
         get { var p = base.CreateParams; p.ExStyle |= 0x80; return p; }
     }
 
-    public PopupForm(Action onRefresh, Action? onRenewClaude = null)
+    public PopupForm(Action onRefresh, Action? onRenewClaude = null, Action? onRenewGemini = null)
     {
         _onRefresh = onRefresh;
         _onRenewClaude = onRenewClaude;
+        _onRenewGemini = onRenewGemini;
         Theme.RefreshWindowsTheme();
         AutoScaleMode = AutoScaleMode.None;
         Text = "TokenTray";
@@ -80,6 +83,20 @@ internal sealed class PopupForm : Form
         _renew.Click += (_, _) => _onRenewClaude?.Invoke();
         _tips.SetToolTip(_renew, "Opens Claude Code in a terminal so it can renew its own login. Close the terminal when usage shows again.");
         Controls.Add(_renew);
+        _renewGemini = new Button
+        {
+            Text = "Open Antigravity CLI to sign in",
+            Font = _body,
+            FlatStyle = FlatStyle.Flat,
+            Visible = false,
+            TabStop = true,
+            AccessibleName = "Open Antigravity CLI to sign in for Gemini usage",
+            Cursor = Cursors.Hand,
+            UseVisualStyleBackColor = false
+        };
+        _renewGemini.Click += (_, _) => _onRenewGemini?.Invoke();
+        _tips.SetToolTip(_renewGemini, "Opens Antigravity CLI (agy) in a terminal so you can sign in. Refresh once signed in.");
+        Controls.Add(_renewGemini);
         ApplyTheme();
     }
 
@@ -92,6 +109,10 @@ internal sealed class PopupForm : Form
         _renew.ForeColor = Theme.Text;
         _renew.FlatAppearance.BorderColor = TrayIconRenderer.ClaudeColor;
         _renew.FlatAppearance.MouseOverBackColor = Theme.IsLight ? Color.FromArgb(230, 233, 239) : Color.FromArgb(52, 57, 70);
+        _renewGemini.BackColor = _renew.BackColor;
+        _renewGemini.ForeColor = Theme.Text;
+        _renewGemini.FlatAppearance.BorderColor = TrayIconRenderer.GeminiColor;
+        _renewGemini.FlatAppearance.MouseOverBackColor = _renew.FlatAppearance.MouseOverBackColor;
         Invalidate();
     }
     internal void PreviewTheme(bool light) { Theme.Preview(light); ApplyTheme(); }
@@ -164,17 +185,21 @@ internal sealed class PopupForm : Form
     {
         int y = 20;
         bool renew = false;
+        bool renewGemini = false;
         if (_snapshots.Count == 0)
         {
             if (draw) TextAt(g, _refreshing ? "Loading usage…" : "No usage available", _body, new(22, y + 12, W - 76, 24), Theme.TextDim);
-            else _renew.Visible = false;
+            else { _renew.Visible = false; _renewGemini.Visible = false; }
             return 84;
         }
         for (int i = 0; i < _snapshots.Count; i++)
         {
             var s = _snapshots[i];
             bool codex = s.ProviderId == "codex";
-            Color color = codex ? TrayIconRenderer.CodexColor : s.ProviderId == "claude" ? TrayIconRenderer.ClaudeColor : Theme.Accent;
+            Color color = codex ? TrayIconRenderer.CodexColor
+                : s.ProviderId == "claude" ? TrayIconRenderer.ClaudeColor
+                : s.ProviderId == "gemini" ? TrayIconRenderer.GeminiColor
+                : Theme.Accent;
             if (i > 0)
             {
                 if (draw) { using var p = new Pen(Theme.IsLight ? Color.FromArgb(225, 228, 234) : Color.FromArgb(62, 67, 80)); g.DrawLine(p, 20, y, W - 20, y); }
@@ -229,10 +254,16 @@ internal sealed class PopupForm : Form
                     renew = true;
                     y += 36;
                 }
+                else if (_onRenewGemini != null && GeminiRenewal.Applies(s) && !renewGemini)
+                {
+                    if (!draw) _renewGemini.Bounds = new Rectangle(20, y - 4, W - 40, 32);
+                    renewGemini = true;
+                    y += 36;
+                }
             }
             if (i < _snapshots.Count - 1) y += 12;
         }
-        if (!draw) _renew.Visible = renew;
+        if (!draw) { _renew.Visible = renew; _renewGemini.Visible = renewGemini; }
         y += 5;
         if (draw) TextAt(g, _refreshing ? "Refreshing…" : _updated, _footer, new(20, y, W - 40, 22), Theme.TextFaint);
         return y + 28;

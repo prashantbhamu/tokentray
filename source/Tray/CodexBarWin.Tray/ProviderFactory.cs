@@ -26,6 +26,8 @@ internal static class ProviderFactory
             providers.Add(new ClaudeProvider(NetworkAllowed(settings.ClaudeUseNetwork, noNetwork) ? new ClaudeUsageClient() : null,
                 tokenStoreDir: store, allowTokenRefresh: false, legacyTokenStoreDir: preview ? mainStore : null));
         }
+        if (settings.GeminiEnabled)
+            providers.Add(new GeminiProvider(NetworkAllowed(settings.GeminiUseNetwork, noNetwork) ? new AgyUsageClient() : null));
         return new ProviderRegistry(providers);
     }
 }

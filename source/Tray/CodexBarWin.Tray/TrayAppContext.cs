@@ -31,8 +31,8 @@ internal sealed class TrayAppContext : ApplicationContext
         _settings = SettingsStore.Load();
         _settings.LaunchAtLogin = StartupRegistration.IsEnabled();
         _registry = ProviderFactory.Create(_settings, _preview);
-        // The isolated preview never starts the real Claude Code CLI.
-        _popup = new PopupForm(() => RequestRefresh(), _preview ? null : RenewClaudeLogin);
+        // The isolated preview never starts real provider CLIs.
+        _popup = new PopupForm(() => RequestRefresh(), _preview ? null : RenewClaudeLogin, _preview ? null : RenewGeminiLogin);
         if (open) _popup.OpenWhenReady();
         _ = _popup.Handle; // Install the WinForms synchronization context before refreshing.
         _tray = new NotifyIcon { Visible = true, Icon = SystemIcons.Application, Text = "TokenTray", ContextMenuStrip = BuildMenu() };
@@ -50,6 +50,13 @@ internal sealed class TrayAppContext : ApplicationContext
     {
         if (_exiting) return;
         if (!ClaudeRenewal.TryOpen(out string? error))
+            MessageBox.Show(error, "TokenTray", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+    }
+
+    private void RenewGeminiLogin()
+    {
+        if (_exiting) return;
+        if (!GeminiRenewal.TryOpen(out string? error))
             MessageBox.Show(error, "TokenTray", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
@@ -154,8 +161,7 @@ internal sealed class TrayAppContext : ApplicationContext
         _tray.Icon = TrayIconRenderer.Build(state, out _iconHandle);
         if (oldHandle != 0) oldIcon?.Dispose();
         TrayIconRenderer.Destroy(oldHandle);
-        string tooltip = (_preview ? "PREVIEW · " : "") + state.Tooltip + UsagePresentation.TooltipSuffix(snapshots);
-        _tray.Text = tooltip.Length > 63 ? tooltip[..63] : tooltip;
+        _tray.Text = state.FormatTooltip(_preview ? "PREVIEW · " : "", UsagePresentation.TooltipSuffix(snapshots));
     }
 
     private void ReleaseResources()
