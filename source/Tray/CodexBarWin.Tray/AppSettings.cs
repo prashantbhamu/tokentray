@@ -14,9 +14,13 @@ public sealed class AppSettings
 
     public bool ClaudeEnabled { get; set; } = true;
 
+    public bool GeminiEnabled { get; set; } = true;
+
     public bool CodexUseNetwork { get; set; } = true;
 
     public bool ClaudeUseNetwork { get; set; } = true;
+
+    public bool GeminiUseNetwork { get; set; } = true;
 
     public bool LaunchAtLogin { get; set; }
 

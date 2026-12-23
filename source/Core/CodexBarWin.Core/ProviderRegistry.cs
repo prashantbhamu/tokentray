@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using CodexBarWin.Core.Models;
 using CodexBarWin.Core.Providers;
 
@@ -25,21 +26,24 @@ public sealed class ProviderRegistry
         Diag.Log($"registry: NO_NETWORK={environmentVariable ?? "<null>"} noNetwork={flag2}");
         IClaudeUsageClient usageClient = (flag2 ? null : new ClaudeUsageClient());
         ICodexUsageClient usageClient2 = (flag2 ? null : new CodexUsageClient());
-        return new ProviderRegistry(new IProvider[2]
+        IAgyUsageClient usageClient3 = (flag2 ? null : new AgyUsageClient());
+        return new ProviderRegistry(new IProvider[3]
         {
             new CodexProvider(usageClient2),
-            new ClaudeProvider(usageClient)
+            new ClaudeProvider(usageClient),
+            new GeminiProvider(usageClient3)
         });
     }
 
     public IReadOnlyList<UsageSnapshot> RefreshAll()
     {
-        List<UsageSnapshot> list = new List<UsageSnapshot>(_providers.Count);
-        foreach (IProvider provider in _providers)
+        if (_providers.Count <= 1)
         {
-            list.Add(SafeRefresh(provider));
+            return _providers.Select(SafeRefresh).ToList();
         }
-        return list;
+        UsageSnapshot[] results = new UsageSnapshot[_providers.Count];
+        Parallel.For(0, _providers.Count, i => results[i] = SafeRefresh(_providers[i]));
+        return results;
     }
 
     private static UsageSnapshot SafeRefresh(IProvider p)

@@ -275,23 +275,23 @@ internal static class ProviderRiskTests
                 using var popup = new PopupForm(() => { });
                 popup.Location = new System.Drawing.Point(-4000, -4000);
                 _ = popup.Handle;
-                bool RendersClaudeRing(UsageSnapshot[] shown)
+                bool RendersClaudeBar(UsageSnapshot[] shown)
                 {
                     popup.Render(shown);
                     using var shot = new System.Drawing.Bitmap(popup.Width, popup.Height);
                     popup.DrawToBitmap(shot, new System.Drawing.Rectangle(System.Drawing.Point.Empty, shot.Size));
                     var c = TrayIconRenderer.ClaudeColor; int n = 0;
                     for (int y = 0; y < shot.Height; y++)
-                        for (int x = 18; x < 82; x++)
+                        for (int x = 44; x < 188; x++)
                         {
                             var p = shot.GetPixel(x, y);
                             if (Math.Abs(p.R - c.R) < 5 && Math.Abs(p.G - c.G) < 5 && Math.Abs(p.B - c.B) < 5) n++;
                         }
                     return n > 30;
                 }
-                check(!RendersClaudeRing(switched), "Popup draws no Claude usage ring after an account switch failure");
-                check(!RendersClaudeRing(signedOut), "Popup draws no Claude usage ring after sign-out");
-                check(RendersClaudeRing(transient), "Popup still draws the cached ring for a same-account transient failure");
+                check(!RendersClaudeBar(switched), "Popup draws no Claude usage bar after an account switch failure");
+                check(!RendersClaudeBar(signedOut), "Popup draws no Claude usage bar after sign-out");
+                check(RendersClaudeBar(transient), "Popup still draws the cached bar for a same-account transient failure");
             }
             catch (Exception ex) { failure = ex; }
         });

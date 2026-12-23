@@ -39,6 +39,7 @@ ProviderRiskTests.Run(output, Check);
 ProviderRiskTests.RunReviewFixes(output, Check);
 ProviderRiskTests.RunCacheIntegration(output, Check);
 RenewalTests.Run(output, Check);
+GeminiProviderTests.Run(output, Check);
 foreach (var workArea in new[] { new Rectangle(0, 0, 1920, 1032), new Rectangle(0, 0, 1920, 1020), new Rectangle(-1920, 0, 1920, 1032), new Rectangle(0, -1080, 1920, 1032) })
 {
     foreach (var size in new[] { new Size(284, 293), new Size(284, 450) })
@@ -118,8 +119,8 @@ var ui = new Thread(() =>
 {
     try
     {
-        int refreshes = 0, renewals = 0;
-        using var popup = new PopupForm(() => refreshes++, () => renewals++);
+        int refreshes = 0, renewals = 0, geminiRenewals = 0;
+        using var popup = new PopupForm(() => refreshes++, () => renewals++, () => geminiRenewals++);
         popup.Location = new Point(-4000, -4000);
         _ = popup.Handle;
         Console.WriteLine($"Display check: DPI={popup.DeviceDpi}; screen={Screen.PrimaryScreen?.Bounds}; work area={Screen.PrimaryScreen?.WorkingArea}; tray={SystemInformation.SmallIconSize}.");
@@ -130,12 +131,13 @@ var ui = new Thread(() =>
         }
         Check(!popup.ShowInTaskbar && popup.Opacity == 1, "Popup stays opaque and off taskbar");
         popup.Render(new[] { Snapshot("codex", 40), Snapshot("claude", 19, 20) });
-        Check(popup.Width == 284 && popup.Height < 340, $"Circular popup remains compact ({popup.Width}x{popup.Height})");
+        Check(popup.Width == 300 && popup.Height < 260, $"Condensed two-provider popup remains compact ({popup.Width}x{popup.Height})");
         popup.Show();
         Application.DoEvents();
         var refresh = popup.Controls.OfType<Button>().Single(b => b.AccessibleName == "Refresh usage");
-        var renew = popup.Controls.OfType<Button>().Single(b => b != refresh);
-        Check(!renew.Visible, "Renew button hidden while Claude usage is live");
+        var renew = popup.Controls.OfType<Button>().Single(b => b.AccessibleName == "Open Claude Code to renew the Claude login");
+        var renewGemini = popup.Controls.OfType<Button>().Single(b => b.AccessibleName == "Open Antigravity CLI to sign in for Gemini usage");
+        Check(!renew.Visible && !renewGemini.Visible, "Renew buttons hidden while usage is live");
         refresh.PerformClick();
         Check(refreshes == 1, "Refresh icon invokes refresh callback");
         popup.SetRefreshing(true);
@@ -150,12 +152,28 @@ var ui = new Thread(() =>
             using var shot = new Bitmap(popup.Width, popup.Height);
             popup.DrawToBitmap(shot, new Rectangle(Point.Empty, shot.Size));
             shot.Save(Path.Combine(output, light ? "popup-light.png" : "popup-dark.png"));
-            bool HasColor(Color c) { int n = 0; for (int y = 15; y < shot.Height - 30; y++) for (int x = 18; x < 82; x++) { var p = shot.GetPixel(x, y); if (Math.Abs(p.R - c.R) < 5 && Math.Abs(p.G - c.G) < 5 && Math.Abs(p.B - c.B) < 5) n++; } return n > 30; }
-            Check(HasColor(TrayIconRenderer.CodexColor), "Popup ring uses Codex black");
-            Check(HasColor(TrayIconRenderer.ClaudeColor), "Popup rings use Claude orange");
+            bool HasColor(Color c) { int n = 0; for (int y = 12; y < shot.Height - 24; y++) for (int x = 44; x < 188; x++) { var p = shot.GetPixel(x, y); if (Math.Abs(p.R - c.R) < 5 && Math.Abs(p.G - c.G) < 5 && Math.Abs(p.B - c.B) < 5) n++; } return n > 30; }
+            Check(HasColor(PopupForm.ProviderAccent("codex")), "Popup bar uses Codex accent color for active theme");
+            Check(HasColor(PopupForm.ProviderAccent("claude")), "Popup bars use Claude orange");
+        }
+        var geminiSample = new UsageSnapshot("gemini", "Gemini", null,
+            new[] { new Meter("Session (5h)", 49, 100, "%"), new Meter("Weekly", 12, 100, "%") },
+            Array.Empty<ResetWindow>(), ProviderStatus.Ok, null, DateTimeOffset.UtcNow);
+        popup.Render(new[] { Snapshot("codex", 40), Snapshot("claude", 19, 20), geminiSample });
+        Check(popup.Width == 300 && popup.Height < 340, $"Condensed three-provider popup stays compact ({popup.Width}x{popup.Height})");
+        foreach (bool light in new[] { true, false })
+        {
+            popup.PreviewTheme(light);
+            using var shot3 = new Bitmap(popup.Width, popup.Height);
+            popup.DrawToBitmap(shot3, new Rectangle(Point.Empty, shot3.Size));
+            shot3.Save(Path.Combine(output, light ? "popup-3provider-light.png" : "popup-3provider-dark.png"));
+            bool HasColor3(Color c) { int n = 0; for (int y = 12; y < shot3.Height - 24; y++) for (int x = 44; x < 188; x++) { var p = shot3.GetPixel(x, y); if (Math.Abs(p.R - c.R) < 5 && Math.Abs(p.G - c.G) < 5 && Math.Abs(p.B - c.B) < 5) n++; } return n > 30; }
+            Check(HasColor3(PopupForm.ProviderAccent("codex")), "3-provider popup bar uses Codex accent");
+            Check(HasColor3(PopupForm.ProviderAccent("claude")), "3-provider popup bars use Claude orange");
+            Check(HasColor3(PopupForm.ProviderAccent("gemini")), "3-provider popup bars use Gemini green");
         }
         popup.Render(Array.Empty<UsageSnapshot>(), true);
-        Check(popup.Height == 84 && !refresh.Enabled, "Loading state is compact and noninteractive");
+        Check(popup.Height == 68 && !refresh.Enabled, "Loading state is compact and noninteractive");
         popup.Render(new[] { Snapshot("codex", 40, 0, ProviderStatus.Error), Snapshot("claude", 19) });
         Check(popup.Height > 100 && popup.Height < 340, "Provider error retains a usable popup");
         using var errorShot = new Bitmap(popup.Width, popup.Height);
@@ -168,10 +186,17 @@ var ui = new Thread(() =>
         popup.Render(new[] { Snapshot("codex", 40), expiredClaude });
         Application.DoEvents();
         Check(renew.Visible && renew.Bottom < popup.ClientSize.Height - 20, "Expired Claude login shows the renew button above the footer");
-        Check(renew.Width <= popup.ClientSize.Width - 40 && renew.Left >= 20, "Renew button fits inside the popup");
+        Check(renew.Width <= popup.ClientSize.Width - 32 && renew.Left >= 16, "Renew button fits inside the popup");
         Check(renew.GetPreferredSize(Size.Empty).Width <= renew.Width, "Renew button text fits at current display DPI");
         renew.PerformClick();
         Check(renewals == 1 && refreshes == 2, "Renew button invokes renewal only");
+        var expiredGemini = UsageSnapshot.ForState("gemini", "Gemini", ProviderStatus.Unavailable, "Antigravity login needed — open Antigravity CLI to sign in") with { LoginRenewable = true };
+        popup.Render(new[] { Snapshot("codex", 40), Snapshot("claude", 19, 20), expiredGemini });
+        Application.DoEvents();
+        Check(renewGemini.Visible && !renew.Visible && renewGemini.Bottom < popup.ClientSize.Height - 20, "Unauthenticated Gemini shows its sign-in button above the footer");
+        Check(renewGemini.GetPreferredSize(Size.Empty).Width <= renewGemini.Width, "Gemini sign-in button text fits at current display DPI");
+        renewGemini.PerformClick();
+        Check(geminiRenewals == 1 && renewals == 1 && refreshes == 2, "Gemini sign-in button invokes Gemini renewal only");
         foreach (bool light in new[] { true, false })
         {
             popup.PreviewTheme(light);

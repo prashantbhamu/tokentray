@@ -11,5 +11,5 @@ internal static class UsagePresentation
     public static string TooltipSuffix(IReadOnlyList<UsageSnapshot> snapshots) =>
         HasLocal(snapshots) && HasCached(snapshots) ? " · local/cached" : HasLocal(snapshots) ? " · local" : HasCached(snapshots) ? " · cached" : "";
     public static string Footer(IReadOnlyList<UsageSnapshot> snapshots, string clock) =>
-        HasLocal(snapshots) || HasCached(snapshots) ? $"Checked {clock} · local/cached data" : $"Updated {clock} · usage shown";
+        HasLocal(snapshots) || HasCached(snapshots) ? $"Checked {clock} · local/cached data" : $"Updated {clock}";
 }

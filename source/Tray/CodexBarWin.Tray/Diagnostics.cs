@@ -71,7 +71,9 @@ internal static class Diagnostics
             new UsageSnapshot("codex", "Codex", "Prolite", new[] { new Meter("Weekly",40,100,"%") },
                 new[] { new ResetWindow("Weekly",now.AddDays(4).AddHours(16).AddSeconds(5)) },ProviderStatus.Ok,null,now),
             new UsageSnapshot("claude", "Claude Code", "pro", new[] { new Meter("Session (5h)",20,100,"%"),new Meter("Weekly",19,100,"%") },
-                new[] { new ResetWindow("Session (5h)",now.AddMinutes(16).AddSeconds(5)),new ResetWindow("Weekly",now.AddDays(5).AddHours(6).AddSeconds(5)) },ProviderStatus.Ok,null,now)
+                new[] { new ResetWindow("Session (5h)",now.AddMinutes(16).AddSeconds(5)),new ResetWindow("Weekly",now.AddDays(5).AddHours(6).AddSeconds(5)) },ProviderStatus.Ok,null,now),
+            new UsageSnapshot("gemini", "Gemini", null, new[] { new Meter("Session (5h)",49,100,"%"),new Meter("Weekly",12,100,"%") },
+                new[] { new ResetWindow("Session (5h)",now.AddHours(2).AddMinutes(38).AddSeconds(5)),new ResetWindow("Weekly",now.AddDays(6).AddHours(20).AddSeconds(5)) },ProviderStatus.Ok,null,now)
         };
     }
 }

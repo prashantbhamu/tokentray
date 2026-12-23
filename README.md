@@ -1,16 +1,18 @@
 # TokenTray
 
-A compact Windows tray widget that shows your Codex and Claude Code usage limits.
+A compact Windows tray widget that shows your Codex, Claude Code, and Gemini (Antigravity) usage limits.
 
-- **Tray icon:** two vertical bars, black for Codex and orange for Claude, filling with weekly usage.
-  Hover for the exact percentages.
-- **Popup:** click the icon for session and weekly rings with reset countdowns, in the Windows
-  light or dark theme. F5 or the refresh button updates it; Escape closes it.
+- **Tray icon:** dynamic vertical bars — black for Codex, orange for Claude, green for Gemini —
+  filling with weekly usage (1, 2, or 3 bars depending on which providers are enabled). Hover for
+  the exact percentages.
+- **Popup:** click the icon for compact session (5h) and weekly (7d) progress bars with reset
+  countdowns, in the Windows light or dark theme. F5 or the refresh button updates it; Escape closes it.
 - Single instance, no taskbar button, optional launch at login.
 
-> **Unofficial.** TokenTray is not affiliated with or endorsed by OpenAI or Anthropic. It reads
-> usage from the same undocumented endpoints the official tools use, which can change or stop
-> working at any time. Use it at your own risk.
+> **Unofficial.** TokenTray is not affiliated with or endorsed by OpenAI, Anthropic, or Google.
+> Codex and Claude Code usage is read from the same undocumented endpoints the official tools use,
+> which can change or stop working at any time. Gemini usage is read via the official Antigravity
+> CLI (`agy usage --json`). Use it at your own risk.
 
 ## Download and run
 
@@ -19,7 +21,7 @@ It is a self-contained, portable Windows x64 app; no installer or .NET runtime i
 a permanent folder, run it, and turn on **Launch at login** from the tray menu's Settings if you want.
 The executable is unsigned, so Windows SmartScreen may warn on first run.
 
-You must already be signed in to Codex and/or Claude Code on the same PC.
+You must already be signed in to Codex, Claude Code, and/or Antigravity CLI (`agy`) on the same PC.
 
 ## How it gets your usage, and what it touches
 
@@ -30,6 +32,7 @@ and never sends your credentials anywhere except the provider's own usage endpoi
 | --- | --- | --- |
 | Codex | `%USERPROFILE%\.codex\auth.json`, session logs under `.codex\sessions`, `logs_2.sqlite` | `https://chatgpt.com/backend-api/wham/usage` |
 | Claude Code | `%USERPROFILE%\.claude\.credentials.json` | `https://api.anthropic.com/api/oauth/usage` |
+| Gemini | Antigravity CLI (`agy` on `PATH` or `%LOCALAPPDATA%\agy\bin\agy.exe`) | Runs `agy usage --json` (uses your Antigravity login; TokenTray never reads Google credentials) |
 
 - **Claude logins are never refreshed by TokenTray.** Refreshing would rotate the refresh token
   that Claude Code itself relies on and sign the CLI out. When the Claude login expires, the
