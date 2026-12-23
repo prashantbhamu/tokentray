@@ -194,7 +194,6 @@ internal sealed class PopupForm : Form
         int y = 15;
         bool renew = false;
         bool renewGemini = false;
-        bool anyResets = false;
         if (_snapshots.Count == 0)
         {
             if (draw) TextAt(g, _refreshing ? "Loading usage…" : "No usage available", _body, new(Pad, y + 8, W - Pad * 2 - 28, 22), Theme.TextDim);
@@ -219,7 +218,6 @@ internal sealed class PopupForm : Form
                 foreach (var m in s.Meters)
                 {
                     var reset = s.Resets.FirstOrDefault(r => r.Label == m.Label);
-                    if (reset != null) anyResets = true;
                     if (draw) DrawMeterRow(g, y, ShortWindowLabel(m.Label), m.Limit > 0 ? m.Fraction : double.NaN, reset, color);
                     y += 22;
                 }
@@ -256,13 +254,7 @@ internal sealed class PopupForm : Form
         y += 6;
         if (draw)
         {
-            string leftFooter = _refreshing ? "Refreshing…" : _updated;
-            int rightWidth = anyResets ? 72 : 0;
-            TextAt(g, leftFooter, _meta, new(Pad, y, W - Pad * 2 - rightWidth, 18), Theme.TextFaint);
-            if (anyResets)
-            {
-                TextAt(g, "Reset timers", _meta, new(W - Pad - rightWidth, y, rightWidth, 18), Theme.TextFaint, TextFormatFlags.Right);
-            }
+            TextAt(g, _refreshing ? "Refreshing…" : _updated, _meta, new(Pad, y, W - Pad * 2, 18), Theme.TextFaint);
         }
         return y + 26;
     }
