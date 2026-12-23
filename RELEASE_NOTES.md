@@ -1,3 +1,17 @@
+# TokenTray v1.5.0
+
+- Added **Gemini** usage tracking (both 5-hour session and weekly limits) via the official
+  Antigravity CLI (`agy usage --json`). TokenTray never reads or rotates Google credentials.
+- Dynamic tray icon: renders 1, 2, or 3 vertical weekly-usage bars depending on enabled providers
+  (black for Codex, orange for Claude Code, green for Gemini), with automatic tooltip compaction
+  within Windows' 63-character limit.
+- Redesigned the popup into a compact, aligned horizontal pill-bar layout (`300px` wide, nearly
+  half the height of the stacked ring layout), unifying headers across Codex, Claude Code, and
+  Gemini with light/dark theme contrast and clean reset countdowns.
+- Added Gemini enable/network toggles in Settings, an **Open Antigravity CLI to sign in** button
+  when Antigravity authentication is needed, and parallel provider refreshes so `agy` latency does
+  not delay Codex or Claude updates.
+
 # TokenTray v1.4.0
 
 - When the Claude Code login expires or is rejected, the popup shows an **Open Claude Code to
